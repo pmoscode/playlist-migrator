@@ -1,0 +1,156 @@
+version: "3"
+
+vars:
+  BINARY: playlist-migrator
+  BUILD_DIR: ./dist
+  COVER_FILE: coverage.out
+  COVER_HTML: coverage.html
+  CMD: ./cmd
+
+tasks:
+
+  # ── Default ────────────────────────────────────────────────────────────────
+
+  default:
+    desc: "Zeigt alle verfügbaren Tasks"
+    cmds:
+      - task --list
+    silent: true
+
+  # ── Build ──────────────────────────────────────────────────────────────────
+
+  build:
+    desc: "Kompiliert das Binary nach {{.BUILD_DIR}}/{{.BINARY}}"
+    cmds:
+      - mkdir -p {{.BUILD_DIR}}
+      - go build -o {{.BUILD_DIR}}/{{.BINARY}} {{.CMD}}
+    sources:
+      - "**/*.go"
+    generates:
+      - "{{.BUILD_DIR}}/{{.BINARY}}"
+
+  build:race:
+    desc: "Kompiliert mit Race-Detector"
+    cmds:
+      - mkdir -p {{.BUILD_DIR}}
+      - go build -race -o {{.BUILD_DIR}}/{{.BINARY}}-race {{.CMD}}
+
+  # ── Run ───────────────────────────────────────────────────────────────────
+
+  run:
+    desc: "Baut und startet die App (erwartet .env im Projektverzeichnis)"
+    deps: [build]
+    cmds:
+      - "{{.BUILD_DIR}}/{{.BINARY}}"
+
+  # ── Test ──────────────────────────────────────────────────────────────────
+
+  test:
+    desc: "Führt alle Unit-Tests aus"
+    cmds:
+      - go test ./... -timeout 60s
+
+  test:verbose:
+    desc: "Unit-Tests mit ausführlicher Ausgabe"
+    cmds:
+      - go test ./... -v -timeout 60s
+
+  test:race:
+    desc: "Unit-Tests mit Race-Detector"
+    cmds:
+      - go test ./... -race -timeout 60s
+
+  test:cover:
+    desc: "Unit-Tests mit Coverage-Report (Terminal)"
+    cmds:
+      - go test ./... -timeout 60s -coverprofile={{.COVER_FILE}}
+      - go tool cover -func={{.COVER_FILE}}
+    generates:
+      - "{{.COVER_FILE}}"
+
+  test:cover:html:
+    desc: "Coverage-Report als HTML öffnen"
+    deps: [test:cover]
+    cmds:
+      - go tool cover -html={{.COVER_FILE}} -o {{.COVER_HTML}}
+      - open {{.COVER_HTML}}
+
+  # ── Code-Qualität ─────────────────────────────────────────────────────────
+
+  fmt:
+    desc: "Formatiert alle Go-Dateien (gofmt)"
+    cmds:
+      - gofmt -w -s .
+
+  vet:
+    desc: "Führt go vet aus"
+    cmds:
+      - go vet ./...
+
+  lint:
+    desc: "Führt golangci-lint aus"
+    cmds:
+      - golangci-lint run ./...
+
+  lint:fix:
+    desc: "Lint mit automatischen Fixes"
+    cmds:
+      - golangci-lint run --fix ./...
+
+  # ── Abhängigkeiten ────────────────────────────────────────────────────────
+
+  tidy:
+    desc: "go mod tidy – bereinigt go.mod und go.sum"
+    cmds:
+      - go mod tidy
+
+  deps:update:
+    desc: "Aktualisiert alle Abhängigkeiten auf die neueste kompatible Version"
+    cmds:
+      - go get -u ./...
+      - go mod tidy
+
+  upgrade:
+    desc: "Aktualisiert Go-Toolchain + alle Abhängigkeiten, dann tidy + build + test"
+    prompt: "Go-Toolchain und alle Abhängigkeiten upgraden?"
+    cmds:
+      - go get -u -t ./...
+      - go mod tidy
+      - task: build
+      - task: test
+
+  # ── Bereinigung ───────────────────────────────────────────────────────────
+
+  clean:
+    desc: "Löscht Build-Artefakte und Coverage-Dateien"
+    cmds:
+      - rm -rf {{.BUILD_DIR}}
+      - rm -f {{.COVER_FILE}} {{.COVER_HTML}}
+
+  clean:migrations:
+    desc: "Löscht alle lokalen .migration.json-Dateien"
+    cmds:
+      - find ./migrations -name '*.migration.json' -delete 2>/dev/null || true
+    prompt: "Alle .migration.json-Dateien wirklich löschen?"
+
+  # ── CI / Alles auf einmal ─────────────────────────────────────────────────
+
+  ci:
+    desc: "Vollständige CI-Pipeline: fmt-check, vet, lint, test"
+    cmds:
+      - task: ci:fmt-check
+      - task: vet
+      - task: lint
+      - task: test
+
+  ci:fmt-check:
+    desc: "Prüft ob alle Dateien korrekt formatiert sind (schreibt nichts)"
+    cmds:
+      - |
+        UNFORMATTED=$(gofmt -l .)
+        if [ -n "$UNFORMATTED" ]; then
+          echo "Folgende Dateien sind nicht formatiert:"
+          echo "$UNFORMATTED"
+          exit 1
+        fi
+    silent: true

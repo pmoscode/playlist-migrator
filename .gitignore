@@ -1,3 +1,6 @@
 .idea/
 
 playlist-migrator.iml
+
+.task
+dist
