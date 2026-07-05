@@ -82,3 +82,71 @@ func Load(path string) (*LocalPlaylist, error) {
 	pl.FilePath = path
 	return &pl, nil
 }
+
+// MigrationStatus describes the state of a saved migration relative to a
+// source playlist.
+type MigrationStatus int
+
+const (
+	MigrationStatusNone     MigrationStatus = iota // no migration file found
+	MigrationStatusConflict                        // file exists, unresolved conflicts remain
+	MigrationStatusReady                           // all songs resolved, not yet imported
+	MigrationStatusImported                        // successfully imported to target
+)
+
+// ScanMigrationStatuses reads all *.migration.json files in dir and returns a
+// map from playlist key (SourcePlaylistID or Name) to the highest-priority
+// MigrationStatus found across all files for that playlist.
+//
+// Priority (highest wins when multiple files exist for the same playlist):
+//
+//	Imported > Ready > Conflict
+func ScanMigrationStatuses(dir string) map[string]MigrationStatus {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	result := make(map[string]MigrationStatus)
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".migration.json") {
+			continue
+		}
+		pl, err := Load(filepath.Join(dir, e.Name()))
+		if err != nil {
+			continue
+		}
+		key := pl.SourcePlaylistID
+		if key == "" {
+			key = pl.Name
+		}
+
+		var status MigrationStatus
+		switch {
+		case pl.ImportedAt != nil:
+			status = MigrationStatusImported
+		case pl.UnresolvedCount() == 0:
+			status = MigrationStatusReady
+		default:
+			status = MigrationStatusConflict
+		}
+
+		// Keep the best (highest) status seen for this playlist key.
+		if status > result[key] {
+			result[key] = status
+		}
+	}
+	return result
+}
+
+// ScanImported is a convenience wrapper around ScanMigrationStatuses that
+// returns only the keys of playlists with MigrationStatusImported.
+func ScanImported(dir string) map[string]bool {
+	statuses := ScanMigrationStatuses(dir)
+	result := make(map[string]bool, len(statuses))
+	for k, s := range statuses {
+		if s == MigrationStatusImported {
+			result[k] = true
+		}
+	}
+	return result
+}

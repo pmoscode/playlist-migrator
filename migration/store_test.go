@@ -120,3 +120,127 @@ func TestSafeName_OnlySpecialChars(t *testing.T) {
 	result := safeName("!!! ###")
 	assert.Equal(t, "playlist", result)
 }
+
+// ScanImported -----------------------------------------------------------
+
+func TestScanImported_EmptyDir(t *testing.T) {
+	dir := t.TempDir()
+	result := ScanImported(dir)
+	assert.Empty(t, result)
+}
+
+func TestScanImported_NonExistentDir(t *testing.T) {
+	result := ScanImported("/nonexistent/path/migrations")
+	assert.Empty(t, result)
+}
+
+func TestScanImported_NotImportedNotIncluded(t *testing.T) {
+	dir := t.TempDir()
+	pl := samplePlaylist()
+	require.NoError(t, Save(dir, pl))
+	// ImportedAt is nil → should not appear in result
+	result := ScanImported(dir)
+	assert.Empty(t, result)
+}
+
+func TestScanImported_ImportedByID(t *testing.T) {
+	dir := t.TempDir()
+	pl := samplePlaylist()
+	pl.SourcePlaylistID = "playlist-42"
+	require.NoError(t, Save(dir, pl))
+
+	now := time.Now()
+	pl.ImportedAt = &now
+	require.NoError(t, Update(pl))
+
+	result := ScanImported(dir)
+	assert.True(t, result["playlist-42"])
+}
+
+func TestScanImported_ImportedFallbackToName(t *testing.T) {
+	dir := t.TempDir()
+	pl := samplePlaylist() // SourcePlaylistID is empty
+	require.NoError(t, Save(dir, pl))
+
+	now := time.Now()
+	pl.ImportedAt = &now
+	require.NoError(t, Update(pl))
+
+	result := ScanImported(dir)
+	assert.True(t, result[pl.Name])
+}
+
+// ScanMigrationStatuses --------------------------------------------------
+
+func TestScanMigrationStatuses_NoneForEmptyDir(t *testing.T) {
+	dir := t.TempDir()
+	result := ScanMigrationStatuses(dir)
+	assert.Empty(t, result)
+}
+
+func TestScanMigrationStatuses_NonExistentDir(t *testing.T) {
+	result := ScanMigrationStatuses("/nonexistent/path")
+	assert.Nil(t, result)
+}
+
+func TestScanMigrationStatuses_Imported(t *testing.T) {
+	dir := t.TempDir()
+	pl := samplePlaylist()
+	pl.SourcePlaylistID = "pl-1"
+	require.NoError(t, Save(dir, pl))
+	now := time.Now()
+	pl.ImportedAt = &now
+	require.NoError(t, Update(pl))
+
+	statuses := ScanMigrationStatuses(dir)
+	assert.Equal(t, MigrationStatusImported, statuses["pl-1"])
+}
+
+func TestScanMigrationStatuses_Ready(t *testing.T) {
+	dir := t.TempDir()
+	tgt := SongInfo{ID: "t1", Title: "Song A"}
+	pl := &LocalPlaylist{
+		Name:             "Ready Mix",
+		SourcePlaylistID: "pl-2",
+		Songs: []SongMatch{
+			{Source: SongInfo{ID: "s1"}, Target: &tgt, Status: StatusMatched},
+		},
+	}
+	require.NoError(t, Save(dir, pl))
+
+	statuses := ScanMigrationStatuses(dir)
+	assert.Equal(t, MigrationStatusReady, statuses["pl-2"])
+}
+
+func TestScanMigrationStatuses_Conflict(t *testing.T) {
+	dir := t.TempDir()
+	pl := &LocalPlaylist{
+		Name:             "Has Conflicts",
+		SourcePlaylistID: "pl-3",
+		Songs: []SongMatch{
+			{Source: SongInfo{ID: "s1"}, Status: StatusUnmatched},
+		},
+	}
+	require.NoError(t, Save(dir, pl))
+
+	statuses := ScanMigrationStatuses(dir)
+	assert.Equal(t, MigrationStatusConflict, statuses["pl-3"])
+}
+
+func TestScanMigrationStatuses_BestStatusWins(t *testing.T) {
+	// Two files for the same playlist: one Conflict, one Imported → Imported wins.
+	dir := t.TempDir()
+	base := &LocalPlaylist{Name: "Same PL", SourcePlaylistID: "pl-x"}
+
+	conflict := *base
+	conflict.Songs = []SongMatch{{Source: SongInfo{ID: "s1"}, Status: StatusUnmatched}}
+	require.NoError(t, Save(dir, &conflict))
+
+	imported := *base
+	now := time.Now()
+	imported.ImportedAt = &now
+	require.NoError(t, Save(dir, &imported))
+
+	statuses := ScanMigrationStatuses(dir)
+	assert.Equal(t, MigrationStatusImported, statuses["pl-x"])
+}

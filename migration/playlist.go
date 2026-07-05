@@ -40,11 +40,13 @@ type SongMatch struct {
 
 // LocalPlaylist is the intermediate migration file stored on disk.
 type LocalPlaylist struct {
-	Name      string      `json:"name"`
-	SourceURL string      `json:"source_url"`
-	CreatedAt time.Time   `json:"created_at"`
-	Songs     []SongMatch `json:"songs"`
-	FilePath  string      `json:"-"` // not serialised – set after Save/Load
+	Name             string      `json:"name"`
+	SourceURL        string      `json:"source_url"`
+	SourcePlaylistID string      `json:"source_playlist_id,omitempty"`
+	CreatedAt        time.Time   `json:"created_at"`
+	ImportedAt       *time.Time  `json:"imported_at,omitempty"` // nil until successfully imported
+	Songs            []SongMatch `json:"songs"`
+	FilePath         string      `json:"-"` // not serialised – set after Save/Load
 }
 
 // UnresolvedCount returns the number of songs still needing user action.

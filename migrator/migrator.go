@@ -121,10 +121,11 @@ func (m *Migrator) Extract(
 	matcher.Match(songs, m.target, cb)
 
 	local := &migration.LocalPlaylist{
-		Name:      full.Name,
-		SourceURL: m.cfg.Source.URL,
-		CreatedAt: time.Now(),
-		Songs:     matches,
+		Name:             full.Name,
+		SourceURL:        m.cfg.Source.URL,
+		SourcePlaylistID: pl.ID,
+		CreatedAt:        time.Now(),
+		Songs:            matches,
 	}
 
 	if err := migration.Save(m.cfg.MigrationDir, local); err != nil {
@@ -135,14 +136,22 @@ func (m *Migrator) Extract(
 }
 
 // Import creates a playlist on the target server from a finalised LocalPlaylist.
+// On success it marks the migration file as imported (ImportedAt is set).
 func (m *Migrator) Import(pl *migration.LocalPlaylist) error {
 	ids := pl.TargetIDs()
 	if len(ids) == 0 {
 		return fmt.Errorf("no songs to import for playlist %q (all skipped or unmatched)", pl.Name)
 	}
-	return m.target.CreatePlaylistWithTracks(ids, map[string]string{
+	if err := m.target.CreatePlaylistWithTracks(ids, map[string]string{
 		"name": pl.Name,
-	})
+	}); err != nil {
+		return err
+	}
+	// Mark as imported in the local file (best-effort, don't fail the import).
+	now := time.Now()
+	pl.ImportedAt = &now
+	_ = migration.Update(pl)
+	return nil
 }
 
 // SearchTarget searches for songs on the target server.
@@ -156,4 +165,21 @@ func (m *Migrator) SearchTarget(query string) ([]*subsonic.Child, error) {
 		return nil, err
 	}
 	return res.Song, nil
+}
+
+// RetryMatch re-runs the automatic fuzzy matching for a single source song
+// against the target server, using the same algorithm as the initial extraction.
+func (m *Migrator) RetryMatch(src migration.SongInfo) migration.SongMatch {
+	child := &subsonic.Child{
+		ID:       src.ID,
+		Title:    src.Title,
+		Artist:   src.Artist,
+		Album:    src.Album,
+		Duration: src.Duration,
+	}
+	results := matcher.Match([]*subsonic.Child{child}, m.target, nil)
+	if len(results) == 0 {
+		return migration.SongMatch{Source: src, Status: migration.StatusUnmatched}
+	}
+	return results[0]
 }

@@ -48,7 +48,7 @@ func main() {
 		return
 	}
 
-	if err := tui.Run(mig, playlists); err != nil {
+	if err := tui.Run(mig, playlists, cfg.MigrationDir); err != nil {
 		fmt.Fprintf(os.Stderr, "TUI-Fehler: %v\n", err)
 		os.Exit(1)
 	}

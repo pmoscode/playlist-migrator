@@ -30,6 +30,7 @@ type playlistsSelectedMsg struct{ playlists []*subsonic.Playlist }
 type allExtractedMsg struct{ playlists []*migration.LocalPlaylist }
 type conflictsDoneMsg struct{}
 type reviewNextMsg struct{}
+type restartMsg struct{}
 
 // importResult holds the outcome of importing one playlist.
 type importResult struct {
@@ -58,6 +59,7 @@ type Model struct {
 	localPLs        []*migration.LocalPlaylist
 	currentPLIdx    int
 	importResults   []importResult
+	migrationDir    string // directory that holds .migration.json files
 
 	// Per-screen state
 	selectSt   selectState
@@ -68,21 +70,23 @@ type Model struct {
 }
 
 // NewModel creates the root model ready for the select screen.
-func NewModel(mig *migrator.Migrator, playlists []*subsonic.Playlist) Model {
+func NewModel(mig *migrator.Migrator, playlists []*subsonic.Playlist, migrationDir string) Model {
 	m := Model{
 		screen:          screenSelect,
 		mig:             mig,
 		sourcePlaylists: playlists,
+		migrationDir:    migrationDir,
 	}
-	m.selectSt = newSelectState(playlists)
+	m.selectSt = newSelectState(playlists, migrationDir)
 	return m
 }
 
 // Run starts the TUI application.
-func Run(mig *migrator.Migrator, playlists []*subsonic.Playlist) error {
+func Run(mig *migrator.Migrator, playlists []*subsonic.Playlist, migrationDir string) error {
 	p := tea.NewProgram(
-		NewModel(mig, playlists),
+		NewModel(mig, playlists, migrationDir),
 		tea.WithAltScreen(),
+		tea.WithMouseCellMotion(), // enables click events without full motion tracking
 	)
 	_, err := p.Run()
 	return err
@@ -143,6 +147,31 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.reviewSt = newReviewState(m.localPLs[m.currentPLIdx])
 		m.screen = screenReview
+		return m, nil
+
+	case restartMsg:
+		// Reset all transient state and return to the playlist select screen.
+		// Re-scan imported IDs so freshly imported playlists show ✓.
+		m.selectedPLs = nil
+		m.localPLs = nil
+		m.currentPLIdx = 0
+		m.importResults = nil
+		m.selectSt = newSelectState(m.sourcePlaylists, m.migrationDir)
+		m.screen = screenSelect
+		return m, nil
+
+	case resumeMigrationMsg:
+		// Load a saved migration and jump straight to the review screen.
+		m.localPLs = []*migration.LocalPlaylist{msg.playlist}
+		m.currentPLIdx = 0
+		m.importResults = nil
+		m.reviewSt = newReviewState(msg.playlist)
+		m.screen = screenReview
+		return m, nil
+
+	case errMsg:
+		// Non-fatal error: stay on current screen, could display a notice.
+		// For now just ignore (the select screen shows it inline).
 		return m, nil
 	}
 
