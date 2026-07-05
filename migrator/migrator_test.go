@@ -25,7 +25,7 @@ func newMigrator(t *testing.T, src, tgt *testutil.FakeSubsonic) *Migrator {
 		Target:       config.ServerConfig{URL: tgt.URL(), User: "u", Password: "p"},
 		MigrationDir: t.TempDir(),
 	}
-	mig, err := New(cfg)
+	mig, err := New(cfg, false) // debug=false in tests
 	require.NoError(t, err)
 	return mig
 }

@@ -28,30 +28,50 @@ type Migrator struct {
 }
 
 // New creates a Migrator and authenticates against both servers.
-func New(cfg *config.Config) (*Migrator, error) {
+// When debug is true every HTTP request and response is written to debug.log.
+func New(cfg *config.Config, debug bool) (*Migrator, error) {
+	httpClient, err := buildHTTPClient(debug)
+	if err != nil {
+		return nil, err
+	}
+
 	src := &subsonic.Client{
-		Client:     &http.Client{},
-		BaseUrl:    cfg.Source.URL,
-		User:       cfg.Source.User,
-		ClientName: "playlist-migrator",
-		UseJSON:    true,
+		Client:       httpClient,
+		BaseUrl:      cfg.Source.URL,
+		User:         cfg.Source.User,
+		ClientName:   "playlist-migrator",
+		UseJSON:      true,
+		PasswordAuth: cfg.Source.AuthPlain,
 	}
 	if err := src.Authenticate(cfg.Source.Password); err != nil {
 		return nil, fmt.Errorf("source authentication failed: %w", err)
 	}
 
 	tgt := &subsonic.Client{
-		Client:     &http.Client{},
-		BaseUrl:    cfg.Target.URL,
-		User:       cfg.Target.User,
-		ClientName: "playlist-migrator",
-		UseJSON:    true,
+		Client:       httpClient,
+		BaseUrl:      cfg.Target.URL,
+		User:         cfg.Target.User,
+		ClientName:   "playlist-migrator",
+		UseJSON:      true,
+		PasswordAuth: cfg.Target.AuthPlain,
 	}
 	if err := tgt.Authenticate(cfg.Target.Password); err != nil {
 		return nil, fmt.Errorf("target authentication failed: %w", err)
 	}
 
 	return &Migrator{cfg: cfg, source: src, target: tgt}, nil
+}
+
+// buildHTTPClient returns a plain or debug-logging http.Client.
+func buildHTTPClient(debug bool) (*http.Client, error) {
+	if !debug {
+		return &http.Client{}, nil
+	}
+	dt, err := newDebugTransport("debug.log")
+	if err != nil {
+		return nil, err
+	}
+	return &http.Client{Transport: dt}, nil
 }
 
 // Ping verifies connectivity to both servers.

@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -12,6 +13,10 @@ type ServerConfig struct {
 	URL      string
 	User     string
 	Password string
+	// AuthPlain sends the password as plain text instead of the MD5-token
+	// scheme (t+s). Set SOURCE_AUTH_PLAIN=true / TARGET_AUTH_PLAIN=true when
+	// the server does not support token-based authentication.
+	AuthPlain bool
 }
 
 // Config holds the full application configuration.
@@ -28,14 +33,16 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		Source: ServerConfig{
-			URL:      os.Getenv("SOURCE_URL"),
-			User:     os.Getenv("SOURCE_USER"),
-			Password: os.Getenv("SOURCE_PASS"),
+			URL:       os.Getenv("SOURCE_URL"),
+			User:      os.Getenv("SOURCE_USER"),
+			Password:  os.Getenv("SOURCE_PASS"),
+			AuthPlain: parseBool(os.Getenv("SOURCE_AUTH_PLAIN")),
 		},
 		Target: ServerConfig{
-			URL:      os.Getenv("TARGET_URL"),
-			User:     os.Getenv("TARGET_USER"),
-			Password: os.Getenv("TARGET_PASS"),
+			URL:       os.Getenv("TARGET_URL"),
+			User:      os.Getenv("TARGET_USER"),
+			Password:  os.Getenv("TARGET_PASS"),
+			AuthPlain: parseBool(os.Getenv("TARGET_AUTH_PLAIN")),
 		},
 		MigrationDir: os.Getenv("MIGRATION_DIR"),
 	}
@@ -62,4 +69,13 @@ func (c *Config) validate() error {
 		}
 	}
 	return nil
+}
+
+// parseBool returns true for "1", "true", "yes" (case-insensitive).
+func parseBool(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "1", "true", "yes":
+		return true
+	}
+	return false
 }

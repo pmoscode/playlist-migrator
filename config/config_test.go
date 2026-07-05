@@ -70,3 +70,36 @@ func TestLoad_CustomMigrationDir(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "./custom", cfg.MigrationDir)
 }
+
+func TestLoad_AuthPlainDefault(t *testing.T) {
+	setEnv(t, fullEnv()) // SOURCE_AUTH_PLAIN / TARGET_AUTH_PLAIN not set
+	cfg, err := Load()
+	require.NoError(t, err)
+	assert.False(t, cfg.Source.AuthPlain)
+	assert.False(t, cfg.Target.AuthPlain)
+}
+
+func TestLoad_AuthPlainEnabled(t *testing.T) {
+	env := fullEnv()
+	env["SOURCE_AUTH_PLAIN"] = "true"
+	env["TARGET_AUTH_PLAIN"] = "1"
+	setEnv(t, env)
+	cfg, err := Load()
+	require.NoError(t, err)
+	assert.True(t, cfg.Source.AuthPlain)
+	assert.True(t, cfg.Target.AuthPlain)
+}
+
+// parseBool -----------------------------------------------------------------
+
+func TestParseBool_TrueValues(t *testing.T) {
+	for _, v := range []string{"1", "true", "True", "TRUE", "yes", "Yes", "YES"} {
+		assert.True(t, parseBool(v), "expected true for %q", v)
+	}
+}
+
+func TestParseBool_FalseValues(t *testing.T) {
+	for _, v := range []string{"", "0", "false", "no", "nope", "  "} {
+		assert.False(t, parseBool(v), "expected false for %q", v)
+	}
+}

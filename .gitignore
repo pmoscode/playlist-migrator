@@ -4,3 +4,6 @@ playlist-migrator.iml
 
 .task
 dist
+.env
+
+migrations

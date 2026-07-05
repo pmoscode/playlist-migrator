@@ -125,7 +125,7 @@ func (m Model) updateConflict(msg tea.Msg) (tea.Model, tea.Cmd) {
 					_ = migration.Update(st.playlist)
 					st.searching = false
 					st.searchResult = nil
-					return m, m.advanceConflict()
+					return m, advanceConflict(st)
 				}
 				// No results yet – trigger search
 				st.searching_ = true
@@ -167,7 +167,7 @@ func (m Model) updateConflict(msg tea.Msg) (tea.Model, tea.Cmd) {
 				song.Status = migration.StatusSkipped
 			}
 			_ = migration.Update(st.playlist)
-			return m, m.advanceConflict()
+			return m, advanceConflict(st)
 
 		case "s":
 			// Open search mode
@@ -184,7 +184,7 @@ func (m Model) updateConflict(msg tea.Msg) (tea.Model, tea.Cmd) {
 				song.Status = migration.StatusSkipped
 				_ = migration.Update(st.playlist)
 			}
-			return m, m.advanceConflict()
+			return m, advanceConflict(st)
 
 		case "q", "esc":
 			return m, tea.Quit
@@ -194,9 +194,10 @@ func (m Model) updateConflict(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// advanceConflict moves to the next conflict or returns to review when done.
-func (m Model) advanceConflict() tea.Cmd {
-	st := &m.conflictSt
+// advanceConflict moves st.current to the next unresolved conflict.
+// It takes a pointer so the mutation is visible to the caller.
+// Returns conflictsDoneMsg when all conflicts are resolved.
+func advanceConflict(st *conflictState) tea.Cmd {
 	st.current++
 	if st.current >= len(st.conflictIdxs) {
 		return func() tea.Msg { return conflictsDoneMsg{} }

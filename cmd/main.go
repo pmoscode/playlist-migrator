@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 
@@ -10,20 +11,29 @@ import (
 )
 
 func main() {
+	debug := flag.Bool("debug", false, "HTTP-Debug-Logging nach debug.log schreiben")
+	flag.Parse()
+
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Konfigurationsfehler: %v\n", err)
 		os.Exit(1)
 	}
 
-	mig, err := migrator.New(cfg)
+	mig, err := migrator.New(cfg, *debug)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Initialisierungsfehler: %v\n", err)
+		if *debug {
+			fmt.Fprintln(os.Stderr, "Details stehen in debug.log")
+		}
 		os.Exit(1)
 	}
 
 	if err := mig.Ping(); err != nil {
 		fmt.Fprintf(os.Stderr, "Verbindungsfehler: %v\n", err)
+		if *debug {
+			fmt.Fprintln(os.Stderr, "Details stehen in debug.log")
+		}
 		os.Exit(1)
 	}
 
