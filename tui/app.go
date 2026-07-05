@@ -4,8 +4,8 @@ import (
 	"github.com/charmbracelet/bubbletea"
 	"github.com/supersonic-app/go-subsonic/subsonic"
 
-	"playlist-migrator/migration"
-	"playlist-migrator/migrator"
+	"github.com/pmoscode/playlist-migrator/migration"
+	"github.com/pmoscode/playlist-migrator/migrator"
 )
 
 // -------------------------------------------------------------------

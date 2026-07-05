@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"playlist-migrator/migration"
+	"github.com/pmoscode/playlist-migrator/migration"
 )
 
 // -------------------------------------------------------------------

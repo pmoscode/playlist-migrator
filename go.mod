@@ -1,4 +1,4 @@
-module playlist-migrator
+module github.com/pmoscode/playlist-migrator
 
 go 1.24.2
 

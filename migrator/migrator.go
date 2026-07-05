@@ -7,9 +7,9 @@ import (
 
 	"github.com/supersonic-app/go-subsonic/subsonic"
 
-	"playlist-migrator/config"
-	"playlist-migrator/matcher"
-	"playlist-migrator/migration"
+	"github.com/pmoscode/playlist-migrator/config"
+	"github.com/pmoscode/playlist-migrator/matcher"
+	"github.com/pmoscode/playlist-migrator/migration"
 )
 
 // ProgressEvent is emitted for each song processed during extraction.

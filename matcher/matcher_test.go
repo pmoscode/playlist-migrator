@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/supersonic-app/go-subsonic/subsonic"
 
-	"playlist-migrator/internal/testutil"
-	"playlist-migrator/migration"
+	"github.com/pmoscode/playlist-migrator/internal/testutil"
+	"github.com/pmoscode/playlist-migrator/migration"
 )
 
 // -------------------------------------------------------------------

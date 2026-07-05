@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/supersonic-app/go-subsonic/subsonic"
 
-	"playlist-migrator/migration"
-	"playlist-migrator/migrator"
+	"github.com/pmoscode/playlist-migrator/migration"
+	"github.com/pmoscode/playlist-migrator/migrator"
 )
 
 // sourceInfoRow is the terminal row (0-indexed) on which the "Quelle:" line

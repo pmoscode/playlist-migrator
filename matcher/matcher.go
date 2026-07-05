@@ -11,7 +11,7 @@ import (
 	"github.com/supersonic-app/go-subsonic/subsonic"
 	xnorm "golang.org/x/text/unicode/norm"
 
-	"playlist-migrator/migration"
+	"github.com/pmoscode/playlist-migrator/migration"
 )
 
 const fuzzyThreshold = 0.70

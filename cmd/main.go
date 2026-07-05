@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"playlist-migrator/config"
-	"playlist-migrator/migrator"
-	"playlist-migrator/tui"
+	"github.com/pmoscode/playlist-migrator/config"
+	"github.com/pmoscode/playlist-migrator/migrator"
+	"github.com/pmoscode/playlist-migrator/tui"
 )
 
 func main() {
