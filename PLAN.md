@@ -366,15 +366,15 @@ Manuelle Suche:
 
 ## Abhängigkeiten (Go-Module)
 
-| Paket                                            | Zweck                                |
-|--------------------------------------------------|--------------------------------------|
-| `github.com/supersonic-app/go-subsonic/subsonic` | Subsonic REST API Client             |
-| `github.com/joho/godotenv`                       | `.env` laden                         |
-| `github.com/charmbracelet/bubbletea`             | TUI-Framework                        |
-| `github.com/charmbracelet/bubbles`               | List, Spinner, TextInput, Viewport   |
-| `github.com/charmbracelet/lipgloss`              | TUI-Styling                          |
-| `github.com/agnivade/levenshtein`                | Fuzzy-Matching (Levenshtein-Distanz) |
-| `github.com/stretchr/testify`                    | Test-Assertions (`assert`, `require`)|
+| Paket                                            | Zweck                                 |
+|--------------------------------------------------|---------------------------------------|
+| `github.com/supersonic-app/go-subsonic/subsonic` | Subsonic REST API Client              |
+| `github.com/joho/godotenv`                       | `.env` laden                          |
+| `github.com/charmbracelet/bubbletea`             | TUI-Framework                         |
+| `github.com/charmbracelet/bubbles`               | List, Spinner, TextInput, Viewport    |
+| `github.com/charmbracelet/lipgloss`              | TUI-Styling                           |
+| `github.com/agnivade/levenshtein`                | Fuzzy-Matching (Levenshtein-Distanz)  |
+| `github.com/stretchr/testify`                    | Test-Assertions (`assert`, `require`) |
 
 ---
 
@@ -397,85 +397,85 @@ als JSON zurückgibt. Er kann pro Test mit Fixtures konfiguriert werden.
 
 ```go
 type FakeSubsonic struct {
-    Server    *httptest.Server
-    Playlists []*subsonic.Playlist  // vorkonfigurierte Antwortdaten
-    Songs     []*subsonic.Child
+Server    *httptest.Server
+Playlists []*subsonic.Playlist // vorkonfigurierte Antwortdaten
+Songs     []*subsonic.Child
 }
 
 func NewFakeSubsonic(t *testing.T) *FakeSubsonic
-func (f *FakeSubsonic) URL() string        // BaseUrl für subsonic.Client
+func (f *FakeSubsonic) URL() string // BaseUrl für subsonic.Client
 func (f *FakeSubsonic) Close()
 ```
 
 Der Handler antwortet auf folgende Endpoints:
 
-| Endpoint             | Antwort                                          |
-|----------------------|--------------------------------------------------|
-| `ping.view`          | `{"status":"ok","version":"1.16.1"}`             |
-| `getPlaylists.view`  | konfigurierte `Playlists`-Liste                  |
-| `getPlaylist.view`   | Playlist mit `Entry`-Songs (anhand `?id=`)       |
-| `search3.view`       | konfigurierte `Songs`-Liste (Suche ignoriert)    |
-| `createPlaylist.view`| `{"status":"ok"}` + speichert empfangene IDs     |
+| Endpoint              | Antwort                                       |
+|-----------------------|-----------------------------------------------|
+| `ping.view`           | `{"status":"ok","version":"1.16.1"}`          |
+| `getPlaylists.view`   | konfigurierte `Playlists`-Liste               |
+| `getPlaylist.view`    | Playlist mit `Entry`-Songs (anhand `?id=`)    |
+| `search3.view`        | konfigurierte `Songs`-Liste (Suche ignoriert) |
+| `createPlaylist.view` | `{"status":"ok"}` + speichert empfangene IDs  |
 
 ---
 
 ### `config/config_test.go`
 
-| Testname | Beschreibung |
-|----------|--------------|
-| `TestLoad_AllVarsPresent` | Alle 6 Pflicht-Vars gesetzt → kein Fehler |
-| `TestLoad_MissingSourceURL` | `SOURCE_URL` fehlt → Fehler mit Variablenname |
-| `TestLoad_MissingTargetPass` | `TARGET_PASS` fehlt → Fehler |
+| Testname                       | Beschreibung                                     |
+|--------------------------------|--------------------------------------------------|
+| `TestLoad_AllVarsPresent`      | Alle 6 Pflicht-Vars gesetzt → kein Fehler        |
+| `TestLoad_MissingSourceURL`    | `SOURCE_URL` fehlt → Fehler mit Variablenname    |
+| `TestLoad_MissingTargetPass`   | `TARGET_PASS` fehlt → Fehler                     |
 | `TestLoad_DefaultMigrationDir` | `MIGRATION_DIR` nicht gesetzt → `"./migrations"` |
-| `TestLoad_CustomMigrationDir` | `MIGRATION_DIR=./custom` → wird übernommen |
+| `TestLoad_CustomMigrationDir`  | `MIGRATION_DIR=./custom` → wird übernommen       |
 
 ---
 
 ### `migration/playlist_test.go`
 
-| Testname | Beschreibung |
-|----------|--------------|
-| `TestUnresolvedCount_AllMatched` | Nur `matched`-Songs → 0 |
-| `TestUnresolvedCount_Mixed` | `fuzzy` + `unmatched` → korrekter Zähler |
-| `TestTargetIDs_ExcludesSkipped` | `skipped`-Songs landen nicht in der ID-Liste |
-| `TestTargetIDs_ExcludesNilTarget` | `unmatched`-Songs (nil target) ausgeschlossen |
-| `TestTargetIDs_Order` | Reihenfolge der IDs entspricht Songreihenfolge |
-| `TestStats_AllStatuses` | Gemischte Playlist → korrekte Zähler für alle 4 Felder |
+| Testname                          | Beschreibung                                           |
+|-----------------------------------|--------------------------------------------------------|
+| `TestUnresolvedCount_AllMatched`  | Nur `matched`-Songs → 0                                |
+| `TestUnresolvedCount_Mixed`       | `fuzzy` + `unmatched` → korrekter Zähler               |
+| `TestTargetIDs_ExcludesSkipped`   | `skipped`-Songs landen nicht in der ID-Liste           |
+| `TestTargetIDs_ExcludesNilTarget` | `unmatched`-Songs (nil target) ausgeschlossen          |
+| `TestTargetIDs_Order`             | Reihenfolge der IDs entspricht Songreihenfolge         |
+| `TestStats_AllStatuses`           | Gemischte Playlist → korrekte Zähler für alle 4 Felder |
 
 ---
 
 ### `migration/store_test.go`
 
-| Testname | Beschreibung |
-|----------|--------------|
-| `TestSaveLoad_Roundtrip` | `Save` → `Load` → Inhalte identisch |
-| `TestSave_SetsFilePath` | `FilePath` wird nach `Save` gesetzt |
-| `TestSave_CreatesDir` | Zielverzeichnis existiert nicht → wird angelegt |
+| Testname                     | Beschreibung                                          |
+|------------------------------|-------------------------------------------------------|
+| `TestSaveLoad_Roundtrip`     | `Save` → `Load` → Inhalte identisch                   |
+| `TestSave_SetsFilePath`      | `FilePath` wird nach `Save` gesetzt                   |
+| `TestSave_CreatesDir`        | Zielverzeichnis existiert nicht → wird angelegt       |
 | `TestUpdate_PersistsChanges` | Name ändern → `Update` → `Load` → neuer Name sichtbar |
-| `TestSafeName_SpecialChars` | `"Road Trip!"` → `"Road_Trip_"` (keine Sonderzeichen) |
-| `TestSafeName_TooLong` | Name > 40 Zeichen → auf 40 gekürzt |
-| `TestLoad_FileNotFound` | Nicht existierende Datei → Fehler |
+| `TestSafeName_SpecialChars`  | `"Road Trip!"` → `"Road_Trip_"` (keine Sonderzeichen) |
+| `TestSafeName_TooLong`       | Name > 40 Zeichen → auf 40 gekürzt                    |
+| `TestLoad_FileNotFound`      | Nicht existierende Datei → Fehler                     |
 
 ---
 
 ### `matcher/matcher_test.go`
 
-| Testname | Beschreibung |
-|----------|--------------|
-| `TestNorm_Lowercase` | `"The Killers"` → `"the killers"` |
-| `TestNorm_Punctuation` | `"Mr. Brightside!"` → `"mr brightside"` |
-| `TestNorm_ExtraSpaces` | `"  foo  bar  "` → `"foo bar"` |
-| `TestStrSim_Identical` | Gleiche Strings → `1.0` |
-| `TestStrSim_Empty` | Leerer String → `0.0` |
-| `TestStrSim_OneOff` | Strings mit 1 abweichendem Zeichen → hoher Score |
-| `TestScore_ExactMatch` | Title + Artist + Album identisch → `1.0` |
-| `TestScore_WrongArtist` | Nur Title passt → Score < 1.0 aber > 0 |
-| `TestMatch_ExactFound` | FakeServer liefert exakten Treffer → `StatusMatched`, conf `1.0` |
-| `TestMatch_FuzzyFound` | FakeServer liefert ähnlichen Song → `StatusFuzzy`, conf ≥ 0.7 |
-| `TestMatch_NoneFound` | FakeServer liefert leere Liste → `StatusUnmatched` |
-| `TestMatch_ServerError` | FakeServer gibt HTTP-500 → `StatusUnmatched` (kein Panic) |
-| `TestMatch_ProgressCallback` | Callback wird für jeden Song aufgerufen |
-| `TestMatch_NilCallback` | Kein Panic bei `nil`-Callback |
+| Testname                     | Beschreibung                                                     |
+|------------------------------|------------------------------------------------------------------|
+| `TestNorm_Lowercase`         | `"The Killers"` → `"the killers"`                                |
+| `TestNorm_Punctuation`       | `"Mr. Brightside!"` → `"mr brightside"`                          |
+| `TestNorm_ExtraSpaces`       | `"  foo  bar  "` → `"foo bar"`                                   |
+| `TestStrSim_Identical`       | Gleiche Strings → `1.0`                                          |
+| `TestStrSim_Empty`           | Leerer String → `0.0`                                            |
+| `TestStrSim_OneOff`          | Strings mit 1 abweichendem Zeichen → hoher Score                 |
+| `TestScore_ExactMatch`       | Title + Artist + Album identisch → `1.0`                         |
+| `TestScore_WrongArtist`      | Nur Title passt → Score < 1.0 aber > 0                           |
+| `TestMatch_ExactFound`       | FakeServer liefert exakten Treffer → `StatusMatched`, conf `1.0` |
+| `TestMatch_FuzzyFound`       | FakeServer liefert ähnlichen Song → `StatusFuzzy`, conf ≥ 0.7    |
+| `TestMatch_NoneFound`        | FakeServer liefert leere Liste → `StatusUnmatched`               |
+| `TestMatch_ServerError`      | FakeServer gibt HTTP-500 → `StatusUnmatched` (kein Panic)        |
+| `TestMatch_ProgressCallback` | Callback wird für jeden Song aufgerufen                          |
+| `TestMatch_NilCallback`      | Kein Panic bei `nil`-Callback                                    |
 
 ---
 
@@ -483,19 +483,19 @@ Der Handler antwortet auf folgende Endpoints:
 
 Tests nutzen `testutil.NewFakeSubsonic` für Quelle und Ziel.
 
-| Testname | Beschreibung |
-|----------|--------------|
-| `TestPing_BothOK` | Beide Server erreichbar → kein Fehler |
-| `TestPing_SourceDown` | Source antwortet nicht → Fehler enthält `"source"` |
-| `TestPing_TargetDown` | Target antwortet nicht → Fehler enthält `"target"` |
-| `TestListSourcePlaylists` | FakeServer gibt 3 Playlisten → Slice mit 3 Einträgen |
-| `TestExtract_AllMatched` | Alle Songs haben Entsprechung → LocalPlaylist ohne `unmatched` |
-| `TestExtract_SomeUnmatched` | 1 Song nicht gefunden → `unmatched` im Ergebnis |
-| `TestExtract_SavesFile` | Nach `Extract` existiert `.migration.json` auf Disk |
-| `TestExtract_ProgressFired` | Callback wird N-mal aufgerufen (einmal pro Song) |
-| `TestImport_Success` | FakeServer nimmt `createPlaylist` an → kein Fehler |
-| `TestImport_EmptyIDs` | Alle Songs übersprungen → Fehler (nichts zu importieren) |
-| `TestSearchTarget_ReturnsResults` | `Search3`-Ergebnis wird korrekt gemappt |
+| Testname                          | Beschreibung                                                   |
+|-----------------------------------|----------------------------------------------------------------|
+| `TestPing_BothOK`                 | Beide Server erreichbar → kein Fehler                          |
+| `TestPing_SourceDown`             | Source antwortet nicht → Fehler enthält `"source"`             |
+| `TestPing_TargetDown`             | Target antwortet nicht → Fehler enthält `"target"`             |
+| `TestListSourcePlaylists`         | FakeServer gibt 3 Playlisten → Slice mit 3 Einträgen           |
+| `TestExtract_AllMatched`          | Alle Songs haben Entsprechung → LocalPlaylist ohne `unmatched` |
+| `TestExtract_SomeUnmatched`       | 1 Song nicht gefunden → `unmatched` im Ergebnis                |
+| `TestExtract_SavesFile`           | Nach `Extract` existiert `.migration.json` auf Disk            |
+| `TestExtract_ProgressFired`       | Callback wird N-mal aufgerufen (einmal pro Song)               |
+| `TestImport_Success`              | FakeServer nimmt `createPlaylist` an → kein Fehler             |
+| `TestImport_EmptyIDs`             | Alle Songs übersprungen → Fehler (nichts zu importieren)       |
+| `TestSearchTarget_ReturnsResults` | `Search3`-Ergebnis wird korrekt gemappt                        |
 
 ---
 
@@ -504,28 +504,28 @@ Tests nutzen `testutil.NewFakeSubsonic` für Quelle und Ziel.
 Bubbletea-Modelle werden direkt instanziiert und `Update` mit Nachrichten aufgerufen.
 Kein Terminal, kein Rendering.
 
-| Testname | Beschreibung |
-|----------|--------------|
-| `TestSelectModel_SpaceToggles` | `Space` togglet Checkbox für aktuellen Eintrag |
-| `TestSelectModel_AllToggle` | `a` selektiert alle, zweites `a` deselektiert alle |
-| `TestSelectModel_EnterEmitsMsg` | `Enter` mit ≥ 1 Auswahl → `playlistsSelectedMsg` |
-| `TestSelectModel_EnterNoSelection` | `Enter` ohne Auswahl → kein Übergang |
-| `TestReviewModel_DeleteSong` | `d` setzt Song-Status auf `skipped` |
-| `TestReviewModel_CursorWraps` | Cursor über Ende → springt zum Anfang |
-| `TestConflictModel_AcceptFuzzy` | `Enter` → Status `matched`, Transition |
-| `TestConflictModel_SkipSong` | `d` → Status `skipped`, Transition |
+| Testname                           | Beschreibung                                       |
+|------------------------------------|----------------------------------------------------|
+| `TestSelectModel_SpaceToggles`     | `Space` togglet Checkbox für aktuellen Eintrag     |
+| `TestSelectModel_AllToggle`        | `a` selektiert alle, zweites `a` deselektiert alle |
+| `TestSelectModel_EnterEmitsMsg`    | `Enter` mit ≥ 1 Auswahl → `playlistsSelectedMsg`   |
+| `TestSelectModel_EnterNoSelection` | `Enter` ohne Auswahl → kein Übergang               |
+| `TestReviewModel_DeleteSong`       | `d` setzt Song-Status auf `skipped`                |
+| `TestReviewModel_CursorWraps`      | Cursor über Ende → springt zum Anfang              |
+| `TestConflictModel_AcceptFuzzy`    | `Enter` → Status `matched`, Transition             |
+| `TestConflictModel_SkipSong`       | `d` → Status `skipped`, Transition                 |
 
 ---
 
 ### Coverage-Ziele
 
-| Package          | Ziel  | Anmerkung                              |
-|------------------|-------|----------------------------------------|
-| `config`         | ≥ 90% | Reine Logik, gut testbar               |
-| `migration`      | ≥ 95% | Reine Datenstrukturen + Datei-I/O      |
-| `matcher`        | ≥ 85% | Algorithmus gut isolierbar             |
-| `migrator`       | ≥ 75% | API-Calls via FakeServer               |
-| `tui`            | ≥ 40% | Nur Model-Logik, kein Rendering        |
+| Package     | Ziel  | Anmerkung                         |
+|-------------|-------|-----------------------------------|
+| `config`    | ≥ 90% | Reine Logik, gut testbar          |
+| `migration` | ≥ 95% | Reine Datenstrukturen + Datei-I/O |
+| `matcher`   | ≥ 85% | Algorithmus gut isolierbar        |
+| `migrator`  | ≥ 75% | API-Calls via FakeServer          |
+| `tui`       | ≥ 40% | Nur Model-Logik, kein Rendering   |
 
 Coverage wird via `go test ./... -coverprofile=coverage.out` gemessen.
 
