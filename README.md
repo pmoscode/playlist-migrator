@@ -236,4 +236,4 @@ tui/                  Bubbletea TUI (select, progress, review, conflict, summary
 
 ## License
 
-[MIT](LICENSE) © 2026 Peter Motzko
+[MIT](LICENSE) © 2026 pmoscode
